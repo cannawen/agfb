@@ -1,3 +1,5 @@
+import java.io.ByteArrayOutputStream
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -55,3 +57,10 @@ dependencies {
     debugImplementation libs.androidx.ui.tooling
     debugImplementation libs.androidx.ui.test.manifest
 }
+
+task enableAccessibilityService(type: Exec) {
+    def adb = new File(android.sdkDirectory, "platform-tools/adb")
+    commandLine adb.absolutePath, "shell", "settings", "put", "secure", "enabled_accessibility_services", "com.example.agfb/com.example.agfb.services.VomeAccessibilityService"
+    ignoreExitValue = false
+}
+

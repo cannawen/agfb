@@ -27,7 +27,7 @@ class VomeAccessibilityService : AccessibilityService() {
 
 
     companion object {
-        const val CHECK_IN_BUTTON_TEXT = "Check-in"
+        const val CHECK_IN_BUTTON_TEXT = "Reserve shifts"
         const val ENTER_CODE_MANUALLY_BUTTON_TEXT = "Enter code manually"
         const val CODE_TEXT_FIELD_ID = "com.vome.vomevolunteer:id/etCode"
         const val FINAL_ENTER_BUTTON_TEXT = "Enter"
