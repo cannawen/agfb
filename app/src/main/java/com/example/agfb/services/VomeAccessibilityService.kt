@@ -3,9 +3,12 @@ package com.example.agfb.services
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
 
 class VomeAccessibilityService : AccessibilityService() {
 
@@ -19,6 +22,9 @@ class VomeAccessibilityService : AccessibilityService() {
     }
 
     private var currentState = State.IDLE
+    private val handler = Handler(Looper.getMainLooper())
+    private var timeoutRunnable: Runnable? = null
+
 
     companion object {
         const val CHECK_IN_BUTTON_TEXT = "Check-in"
@@ -26,6 +32,7 @@ class VomeAccessibilityService : AccessibilityService() {
         const val CODE_TEXT_FIELD_ID = "com.vome.vomevolunteer:id/etCode"
         const val FINAL_ENTER_BUTTON_TEXT = "Enter"
         const val CODE_TO_ENTER = "32284643"
+        const val TIMEOUT_MS = 10000L // 10 seconds
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -33,7 +40,7 @@ class VomeAccessibilityService : AccessibilityService() {
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName == "com.vome.vomevolunteer") {
             if (currentState == State.IDLE) {
-                currentState = State.VOME_OPENED
+                setCurrentState(State.VOME_OPENED)
             }
         }
 
@@ -43,13 +50,17 @@ class VomeAccessibilityService : AccessibilityService() {
 
                 when (currentState) {
                     State.VOME_OPENED -> {
-                        if (findAndPerformAction(rootNode, CHECK_IN_BUTTON_TEXT, AccessibilityNodeInfo.ACTION_CLICK)) {
-                            currentState = State.CHECK_IN_CLICKED
+                        if (!findAndPerformAction(rootNode, CHECK_IN_BUTTON_TEXT, AccessibilityNodeInfo.ACTION_CLICK)) {
+                            // Error is handled in findAndPerformAction
+                        } else {
+                            setCurrentState(State.CHECK_IN_CLICKED)
                         }
                     }
                     State.CHECK_IN_CLICKED -> {
-                        if (findAndPerformAction(rootNode, ENTER_CODE_MANUALLY_BUTTON_TEXT, AccessibilityNodeInfo.ACTION_CLICK)) {
-                            currentState = State.ENTER_CODE_MANUALLY_CLICKED
+                        if (!findAndPerformAction(rootNode, ENTER_CODE_MANUALLY_BUTTON_TEXT, AccessibilityNodeInfo.ACTION_CLICK)) {
+                            // Error is handled in findAndPerformAction
+                        } else {
+                            setCurrentState(State.ENTER_CODE_MANUALLY_CLICKED)
                         }
                     }
                     State.ENTER_CODE_MANUALLY_CLICKED -> {
@@ -58,18 +69,23 @@ class VomeAccessibilityService : AccessibilityService() {
                             val arguments = Bundle()
                             arguments.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, CODE_TO_ENTER)
                             if (textField.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
-                                currentState = State.CODE_ENTERED
+                                setCurrentState(State.CODE_ENTERED)
+                            } else {
+                                showToast("Failed to enter code")
+                                setCurrentState(State.IDLE)
                             }
                         }
                     }
                     State.CODE_ENTERED -> {
-                        if (findAndPerformAction(rootNode, FINAL_ENTER_BUTTON_TEXT, AccessibilityNodeInfo.ACTION_CLICK)) {
-                            currentState = State.FINAL_ENTER_CLICKED
+                        if (!findAndPerformAction(rootNode, FINAL_ENTER_BUTTON_TEXT, AccessibilityNodeInfo.ACTION_CLICK)) {
+                           // Error is handled in findAndPerformAction
+                        } else {
+                            setCurrentState(State.FINAL_ENTER_CLICKED)
                         }
                     }
                     State.FINAL_ENTER_CLICKED -> {
-                        // All steps are done, reset state
-                        currentState = State.IDLE
+                        showToast("Automation completed successfully")
+                        setCurrentState(State.IDLE)
                     }
                     State.IDLE -> {
                         // Do nothing
@@ -88,16 +104,51 @@ class VomeAccessibilityService : AccessibilityService() {
                 return true
             }
         }
+        showToast("Could not find button with text: $text")
+        setCurrentState(State.IDLE)
         return false
     }
 
     private fun findNodesByViewId(rootNode: AccessibilityNodeInfo, viewId: String): List<AccessibilityNodeInfo> {
-        return rootNode.findAccessibilityNodeInfosByViewId(viewId)
+        val nodes = rootNode.findAccessibilityNodeInfosByViewId(viewId)
+        if(nodes.isEmpty()){
+            showToast("Could not find text field")
+            setCurrentState(State.IDLE)
+        }
+        return nodes
+    }
+
+    private fun setCurrentState(newState: State) {
+        if (currentState != newState) {
+            currentState = newState
+            Log.d("VomeAccessibilityService", "State changed to: $newState")
+
+            // Cancel previous timeout
+            timeoutRunnable?.let { handler.removeCallbacks(it) }
+
+            // Set a new timeout for the new state
+            if (newState != State.IDLE && newState != State.FINAL_ENTER_CLICKED) {
+                timeoutRunnable = Runnable {
+                    if (currentState == newState) {
+                        showToast("Automation timed out")
+                        setCurrentState(State.IDLE)
+                    }
+                }
+                handler.postDelayed(timeoutRunnable!!, TIMEOUT_MS)
+            }
+        }
+    }
+
+
+    private fun showToast(message: String) {
+        handler.post {
+            Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onInterrupt() {
         Log.d("VomeAccessibilityService", "onInterrupt")
-        currentState = State.IDLE
+        setCurrentState(State.IDLE)
     }
 
     override fun onServiceConnected() {
