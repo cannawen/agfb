@@ -1,17 +1,18 @@
 package com.example.agfb
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
-import android.text.TextUtils
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +40,7 @@ class MainActivity : AppCompatActivity() {
 fun VomeAutomationRequestScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val isServiceEnabled = isAccessibilityServiceEnabled(context, VomeAccessibilityService::class.java)
+    var vomeAppLaunched by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -46,19 +48,20 @@ fun VomeAutomationRequestScreen(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (isServiceEnabled) {
+            LaunchedEffect(Unit) {
+                if (!vomeAppLaunched) {
+                    val intent = context.packageManager.getLaunchIntentForPackage("com.vome.vomevolunteer")
+                    if (intent != null) {
+                        context.startActivity(intent)
+                        vomeAppLaunched = true
+                        (context as? Activity)?.finish()
+                    }
+                }
+            }
             Text(
-                text = "Vome Automation Ready",
+                text = "Vome Automation Ready. Opening Vome...",
                 modifier = Modifier.padding(16.dp)
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = {
-                val intent = context.packageManager.getLaunchIntentForPackage("com.vome.vomevolunteer")
-                if (intent != null) {
-                    context.startActivity(intent)
-                }
-            }) {
-                Text("Open Vome")
-            }
         } else {
             Text(
                 text = "To automate clicks in Vome, please enable the Accessibility Service.",
