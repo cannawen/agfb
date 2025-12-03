@@ -12,18 +12,26 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.agfb.services.VomeAccessibilityService
 import com.example.agfb.ui.theme.AgfbTheme
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+
 
 class MainActivity : AppCompatActivity() {
 
+    private val CLIPBOARD_TEXT = "32284643"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        setClipboard(CLIPBOARD_TEXT)
+
         setContent {
             AgfbTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -33,6 +41,14 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun setClipboard(text: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = ClipData.newPlainText("vome_text", text)
+        clipboard.setPrimaryClip(clip)
+
+        Toast.makeText(this, "Copied to clipboard!", Toast.LENGTH_SHORT).show()
     }
 }
 
