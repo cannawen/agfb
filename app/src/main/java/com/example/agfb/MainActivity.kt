@@ -20,10 +20,10 @@ import android.widget.Toast
 
 class MainActivity : AppCompatActivity() {
     // Change this to whatever text you want to copy
-    private val CLIPBOARD_TEXT = "Your hard-coded text here"
+    private val CLIPBOARD_TEXT = "32284643"
 
     // The package name for Vome app
-    private val VOME_PACKAGE = "com.vome.app"
+    private val VOME_PACKAGE = "com.vome.vomevolunteer"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
