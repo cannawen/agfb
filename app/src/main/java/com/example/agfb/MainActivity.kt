@@ -38,21 +38,38 @@ class MainActivity : AppCompatActivity() {
 @Composable
 fun VomeAutomationRequestScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val isServiceEnabled = isAccessibilityServiceEnabled(context, VomeAccessibilityService::class.java)
 
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "To automate clicks in Vome, please enable the Accessibility Service.",
-            modifier = Modifier.padding(16.dp)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = {
-            openAccessibilitySettings(context)
-        }) {
-            Text("Open Accessibility Settings")
+        if (isServiceEnabled) {
+            Text(
+                text = "Vome Automation Ready",
+                modifier = Modifier.padding(16.dp)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = {
+                val intent = context.packageManager.getLaunchIntentForPackage("com.vome.vomevolunteer")
+                if (intent != null) {
+                    context.startActivity(intent)
+                }
+            }) {
+                Text("Open Vome")
+            }
+        } else {
+            Text(
+                text = "To automate clicks in Vome, please enable the Accessibility Service.",
+                modifier = Modifier.padding(16.dp)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = {
+                openAccessibilitySettings(context)
+            }) {
+                Text("Open Accessibility Settings")
+            }
         }
     }
 }

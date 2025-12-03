@@ -1,0 +1,1 @@
+After I have enabled Accessibility features, I want to open the Vome app (com.vome.vomevolunteer) and click the "Check-in" button in the Vome app, click the "Enter code manually" button, then enter the number 32284643 into the text field, then click enter.
