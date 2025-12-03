@@ -80,7 +80,7 @@ fun VomeAutomationRequestScreen(modifier: Modifier = Modifier) {
             )
         } else {
             Text(
-                text = "To automate clicks in Vome, please enable the Accessibility Service.",
+                text = "To automate clicks in Vome, please enable the Accessibility Service. (You only have to do this once)",
                 modifier = Modifier.padding(16.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
